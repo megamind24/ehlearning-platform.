@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>E.H英语学习平台 - E.H English Learning Platform</title>
+    
+    <!-- 禁用 Service Worker 避免缓存问题 -->
+    <script>
+        // 注销所有 Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(registrations => {
+                registrations.forEach(registration => {
+                    registration.unregister();
+                    console.log('🧹 已清除 Service Worker:', registration.scope);
+                });
+            });
+        }
+        
+        // 清除所有缓存
+        if ('caches' in window) {
+            caches.keys().then(names => {
+                names.forEach(name => {
+                    caches.delete(name);
+                    console.log('🧹 已清除缓存:', name);
+                });
+            });
+        }
+    </script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* 基础动画 */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.4s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        /* 卡片悬浮效果 */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        /* 按钮样式 */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* 侧边栏激活状态 */
+        .sidebar-active {
+            background-color: rgba(102, 126, 234, 0.1);
+            border-left: 4px solid #667eea;
+            color: #667eea;
+        }
+        
+        /* 日历样式 */
+        .calendar-day {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .calendar-day:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .calendar-day.checked {
+            background-color: #667eea;
+            color: white;
+        }
+        
+        .calendar-day.today {
+            border: 2px solid #667eea;
+        }
+        
+        .progress-ring {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        /* 🎨 登录页面背景装饰 */
+        .login-page-bg {
+            position: relative;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .login-page-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&h=1200&fit=crop&auto=format');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.15;
+            mix-blend-mode: overlay;
+        }
+        
+        .login-page-bg::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 40%;
+            height: 60%;
+            background-image: url('https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=600&h=800&fit=crop&auto=format');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.1;
+            mix-blend-mode: overlay;
+        }
+        
+        /* 📚 微妙的图案装饰 */
+        .subtle-pattern {
+            background-image: 
+                repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(255,255,255,.03) 35px, rgba(255,255,255,.03) 70px);
+        }
+        
+        /* 🎨 主应用区域背景 */
+        body.app-loaded {
+            background: #f9fafb;
+            position: relative;
+        }
+        
+        body.app-loaded::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        body.app-loaded::after {
+            content: '';
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(118, 75, 162, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Main App Container -->
+    <div id="app"></div>
+    
+    <!-- External JavaScript Files -->
+    <script src="js/data.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/sentence_generator.js"></script>
+    <script src="js/grammar_generator_enhanced.js"></script>
+    <script src="js/grammar_library.js"></script>
+    <script src="js/grammar_points_content.js"></script>
+    
+    <!-- Grammar Exercise System v5.1.1 -->
+    <script src="js/grammar_exercise_data.js"></script>
+    <script src="js/grammar_exercise_generator.js"></script>
+    <script src="js/grammar_exercise_engine.js"></script>
+    <script src="js/student_grammar_exercise.js"></script>
+    <script src="js/grammar_progress_tracker.js"></script>
+    <script src="js/teacher_grammar_exercise.js"></script>
+    
+    <!-- v5.0.1 模块状态检查与用户指引 -->
+    <script>
+        console.log('%c🚀 E.H英语学习平台 v5.3.1 - 语法修复版', 'font-size: 16px; font-weight: bold; color: #4CAF50;');
+console.log('%c✅ 修复data.js缺少逗号导致的语法错误', 'color: #10b981; font-weight: bold;');
+        console.log('%c✅ v5.0.1: 模块作用域问题已解决', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.0.2: 查看全部语法点功能已修复', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.0.3: DOM操作问题已修复，所有页面跳转正常', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.0.4: 生成练习库功能已修复', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.0.5: 学生端练习和教师端题库查看已修复', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.0.6: 学习趋势图表显示已优化', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.0.7: UI界面优化（E.H品牌升级）', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.1.0: 三级权限管理系统上线', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.1.1: 学生管理功能完善', 'font-size: 12px; color: #2196F3;');
+        console.log('%c✅ v5.2.0: 会员权限系统上线（付费模式）', 'font-size: 12px; color: #FF9800;');
+        console.log('%c✅ v5.2.1: 学生详情Bug修复', 'font-size: 12px; color: #4CAF50;');
+        console.log('%c✅ v5.2.2: 查看详情崩溃修复', 'font-size: 12px; color: #4CAF50;');
+        console.log('');
+        console.log('🔍 检查 v5.0 模块加载状态:');
+        const v5Modules = {
+            'GrammarExerciseData': typeof GrammarExerciseData,
+            'GrammarExerciseGenerator': typeof GrammarExerciseGenerator,
+            'GrammarExerciseEngine': typeof GrammarExerciseEngine,
+            'StudentGrammarExercise': typeof StudentGrammarExercise,
+            'GrammarProgressTracker': typeof GrammarProgressTracker,
+            'TeacherGrammarExercise': typeof TeacherGrammarExercise
+        };
+        Object.entries(v5Modules).forEach(([name, type]) => {
+            const status = type !== 'undefined' ? '✅' : '❌';
+            console.log(`${status} ${name}: ${type}`);
+        });
+        
+        // 简单的使用提示
+        console.log('');
+        console.log('%c📖 快速开始:', 'font-size: 14px; font-weight: bold; color: #FF9800;');
+        console.log('👨‍🏫 教师端: 登录 teacher/123456 → 点击 "🏋️ 语法练习管理 [NEW]"');
+        console.log('👨‍🎓 学生端: 登录 student/123456 → 点击 "🏋️ 智能语法练习 [NEW]"');
+        console.log('');
+        console.log('%c💡 如有问题，请查看: BUGFIX_v5.1.1_STUDENT_MANAGEMENT.md', 'font-size: 12px; color: #9E9E9E;');
+    </script>
+    
+    <script src="js/membership_manager.js"></script>
+    <script src="js/student_grammar_learning.js"></script>
+    
+    <!-- Supabase SDK (v8.0.2 多CDN备份加载) -->
+    <script>
+    (function() {
+        // CDN 列表（自动尝试多个 CDN）
+        const cdnList = [
+            // 优先使用 unpkg（国内访问较好）
+            'https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js',
+            // 备用 jsdelivr
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.js',
+            // 备用 skypack
+            'https://cdn.skypack.dev/@supabase/supabase-js@2.39.0'
+        ];
+        
+        let currentIndex = 0;
+        
+        function loadScript(url) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = () => {
+                    console.log('✅ Supabase SDK 加载成功:', url);
+                    resolve();
+                };
+                script.onerror = () => {
+                    console.warn('⚠️ CDN 加载失败，尝试下一个:', url);
+                    reject();
+                };
+                // 5秒超时
+                setTimeout(() => reject(), 5000);
+                document.head.appendChild(script);
+            });
+        }
+        
+        function tryLoadCDN() {
+            if (currentIndex >= cdnList.length) {
+                console.error('❌ 所有 CDN 都无法访问，请使用本地化 SDK');
+                return;
+            }
+            
+            const url = cdnList[currentIndex];
+            console.log(`🔄 尝试加载 CDN [${currentIndex + 1}/${cdnList.length}]:`, url);
+            
+            loadScript(url)
+                .catch(() => {
+                    currentIndex++;
+                    tryLoadCDN();
+                });
+        }
+        
+        tryLoadCDN();
+    })();
+    </script>
+    
+    <script src="js/auth.js"></script>
+    <script src="js/student.js"></script>
+    <script src="js/teacher.js"></script>
+    <script src="js/ai_service.js"></script>
+    
+    <!-- Supabase Cloud Sync Module -->
+    <script src="js/supabase_sync.js"></script>
+    
+    <script src="js/admin.js?v=8.0.9.3"></script>
+    <script src="js/app.js?v=8.0.9.3"></script>
+    
+    <script>
+        // ✅ v8.0.9: 等待云同步完成后再初始化应用
+        let syncCompleted = false;
+        let appInitialized = false;
+        
+        // 显示加载提示
+        function showLoadingMessage() {
+            const app = document.getElementById('app');
+            if (app) {
+                app.innerHTML = `
+                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <div style="text-align: center; color: white; padding: 2rem;">
+                            <div style="margin-bottom: 2rem;">
+                                <div style="display: inline-block; width: 60px; height: 60px; border: 6px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                            </div>
+                            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 1rem;">正在同步云端数据...</h2>
+                            <p style="font-size: 1rem; opacity: 0.9;">首次加载需要 2-3 秒，请稍候</p>
+                        </div>
+                    </div>
+                    <style>
+                        @keyframes spin {
+                            to { transform: rotate(360deg); }
+                        }
+                    </style>
+                `;
+            }
+        }
+        
+        // 初始化应用（在同步完成后）
+        function initializeApp() {
+            console.log('🔵 initializeApp() 被调用');
+            
+            if (appInitialized) {
+                console.log('⚠️ 应用已初始化，跳过重复初始化');
+                return;
+            }
+            appInitialized = true;
+            console.log('✅ 设置 appInitialized = true');
+            
+            console.log('%c🎉 E.H英语学习平台 v8.0.9.2 - Supabase 云同步上线', 'color: #3b82f6; font-size: 16px; font-weight: bold;');
+            console.log('✅ 已替换为 Supabase 云同步（免费、无API限制、实时订阅）');
+            console.log('✅ 管理功能已从教师端迁移到管理员端');
+            console.log('✅ 内容管理（单词+语法练习）现仅在管理员界面');
+            console.log('✅ 教师端专注于教学管理，权限边界更清晰');
+            console.log('✅ 会员权限系统已启用 - 支持体验版和完整版双级权限');
+            console.log('☁️ 云同步功能已集成 - 支持多设备数据同步');
+            
+            if (typeof App !== 'undefined' && typeof App.init === 'function') {
+                try {
+                    console.log('🚀 正在初始化应用（调用 App.init）...');
+                    App.init();
+                    console.log('✅ App.init() 执行完成');
+                    console.log('✅ 应用初始化成功');
+                } catch (error) {
+                    console.error('❌ 应用初始化失败:', error);
+                    console.error('❌ 错误堆栈:', error.stack);
+                    alert('应用初始化失败，请刷新页面重试。\n\n错误信息：' + error.message);
+                }
+            } else {
+                console.error('❌ App 模块未定义或缺少 init 方法');
+                console.error('App 类型:', typeof App);
+                alert('应用加载失败，请刷新页面重试。');
+            }
+            
+            console.log('✅ initializeApp() 执行完成');
+        }
+        
+        // ✅ v8.0.9.2: 监听云同步完成事件（带详细日志）
+        window.addEventListener('supabase-sync-completed', () => {
+            console.log('📨 收到事件：supabase-sync-completed');
+            console.log('✅ 云同步已完成，开始初始化应用');
+            syncCompleted = true;
+            initializeApp();
+        });
+        
+        // ⚠️ v8.0.9.2: 监听云同步失败事件（带详细日志）
+        window.addEventListener('supabase-sync-failed', () => {
+            console.log('📨 收到事件：supabase-sync-failed');
+            console.log('⚠️ 云同步失败或未配置，直接初始化应用');
+            syncCompleted = true;
+            initializeApp();
+        });
+        
+        // 页面加载时显示加载提示
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🔵 DOMContentLoaded 触发（index.html）');
+            
+            // ✅ v8.0.9.4: 检查应用是否已经初始化
+            if (!appInitialized) {
+                showLoadingMessage();
+                console.log('✅ 加载提示已显示');
+            } else {
+                console.log('⚠️ 应用已初始化，跳过显示加载提示');
+            }
+            
+            // ⚠️ v8.0.9.2: 缩短超时时间到 3 秒（其他设备可能网络慢）
+            const timeoutSeconds = 3;
+            console.log(`⏱️ 设置 ${timeoutSeconds} 秒超时保护`);
+            
+            setTimeout(() => {
+                if (!appInitialized) {
+                    console.warn(`⚠️ 云同步超时（${timeoutSeconds}秒），强制初始化应用`);
+                    console.warn('可能原因：网络慢、数据量大、或同步卡住');
+                    initializeApp();
+                } else {
+                    console.log('✅ 应用已初始化，超时保护未触发');
+                }
+            }, timeoutSeconds * 1000);
+        });
+    </script>
+</body>
+</html>

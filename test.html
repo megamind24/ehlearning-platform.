@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>部署测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .card {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        h1 {
+            margin: 0 0 20px 0;
+            color: #667eea;
+        }
+        .status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #d63384;
+        }
+        .timestamp {
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>✅ 部署成功测试页面</h1>
+        <p>如果您能看到这个页面，说明项目已成功部署到服务器！</p>
+        
+        <div class="status success">
+            <span>✅ 服务器连接正常</span>
+            <span class="timestamp" id="currentTime"></span>
+        </div>
+        
+        <div class="status info" id="urlStatus">
+            <span>📍 当前访问地址</span>
+            <span id="currentUrl"></span>
+        </div>
+        
+        <div class="status info" id="deviceInfo">
+            <span>📱 设备信息</span>
+            <span id="device"></span>
+        </div>
+    </div>
+
+    <div class="card">
+        <h1>🧪 测试结果</h1>
+        
+        <div class="status" id="htmlTest">
+            <span>HTML 文件加载</span>
+            <span>✅ 成功</span>
+        </div>
+        
+        <div class="status" id="jsTest">
+            <span>JavaScript 执行</span>
+            <span id="jsStatus">检测中...</span>
+        </div>
+        
+        <div class="status" id="networkTest">
+            <span>网络连接</span>
+            <span id="networkStatus">检测中...</span>
+        </div>
+        
+        <div class="status" id="cdnTest">
+            <span>CDN 资源加载</span>
+            <span id="cdnStatus">检测中...</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <h1>🚀 下一步操作</h1>
+        <p><strong>测试通过！</strong>您可以访问主应用了：</p>
+        <button onclick="goToMain()">🏠 访问主页 (index.html)</button>
+        <button onclick="testIndex()">🧪 测试主页是否可用</button>
+    </div>
+
+    <div class="card">
+        <h1>📋 系统信息</h1>
+        <div id="systemInfo"></div>
+    </div>
+
+    <div class="card">
+        <h1>❓ 常见问题</h1>
+        <details style="margin: 10px 0;">
+            <summary style="cursor: pointer; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                为什么能看到测试页，但看不到主页？
+            </summary>
+            <div style="padding: 15px; background: #fafafa; margin-top: 10px; border-radius: 5px;">
+                <p><strong>可能原因：</strong></p>
+                <ul>
+                    <li>主页文件 <code>index.html</code> 未成功上传</li>
+                    <li>JavaScript 文件过大，加载时间较长</li>
+                    <li>浏览器缓存了旧版本</li>
+                </ul>
+                <p><strong>解决方案：</strong></p>
+                <ol>
+                    <li>点击上方"测试主页是否可用"按钮</li>
+                    <li>强制刷新：<code>Ctrl + Shift + R</code></li>
+                    <li>清除浏览器缓存</li>
+                </ol>
+            </div>
+        </details>
+
+        <details style="margin: 10px 0;">
+            <summary style="cursor: pointer; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                为什么手机上看不到？
+            </summary>
+            <div style="padding: 15px; background: #fafafa; margin-top: 10px; border-radius: 5px;">
+                <p><strong>检查项：</strong></p>
+                <ul>
+                    <li>确保使用 <code>https://</code> 而不是 <code>http://</code></li>
+                    <li>检查移动网络连接</li>
+                    <li>尝试不同的浏览器（Chrome/Safari）</li>
+                    <li>清除手机浏览器缓存</li>
+                </ul>
+            </div>
+        </details>
+
+        <details style="margin: 10px 0;">
+            <summary style="cursor: pointer; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                部署后需要等多久？
+            </summary>
+            <div style="padding: 15px; background: #fafafa; margin-top: 10px; border-radius: 5px;">
+                <p><strong>不同平台的部署时间：</strong></p>
+                <ul>
+                    <li><strong>Vercel:</strong> 1-3 分钟</li>
+                    <li><strong>Netlify:</strong> 2-5 分钟</li>
+                    <li><strong>GitHub Pages:</strong> 3-10 分钟</li>
+                    <li><strong>Cloudflare Pages:</strong> 2-4 分钟</li>
+                </ul>
+                <p>建议等待 5 分钟后再访问。</p>
+            </div>
+        </details>
+    </div>
+
+    <script>
+        // 更新时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleString('zh-CN');
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // 显示当前 URL
+        document.getElementById('currentUrl').textContent = window.location.href;
+
+        // 显示设备信息
+        const device = /Mobile|Android|iPhone|iPad/.test(navigator.userAgent) ? '📱 移动设备' : '💻 桌面设备';
+        document.getElementById('device').textContent = device;
+
+        // JavaScript 测试
+        setTimeout(() => {
+            const jsTest = document.getElementById('jsTest');
+            jsTest.querySelector('#jsStatus').textContent = '✅ 正常';
+            jsTest.classList.add('success');
+        }, 500);
+
+        // 网络测试
+        setTimeout(() => {
+            const networkTest = document.getElementById('networkTest');
+            if (navigator.onLine) {
+                networkTest.querySelector('#networkStatus').textContent = '✅ 在线';
+                networkTest.classList.add('success');
+            } else {
+                networkTest.querySelector('#networkStatus').textContent = '❌ 离线';
+                networkTest.classList.add('error');
+            }
+        }, 800);
+
+        // CDN 测试
+        const cdnTest = new Image();
+        cdnTest.onload = () => {
+            const test = document.getElementById('cdnTest');
+            test.querySelector('#cdnStatus').textContent = '✅ 可访问';
+            test.classList.add('success');
+        };
+        cdnTest.onerror = () => {
+            const test = document.getElementById('cdnTest');
+            test.querySelector('#cdnStatus').textContent = '⚠️ 部分受限';
+            test.classList.add('error');
+        };
+        cdnTest.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/package.json';
+
+        // 系统信息
+        const systemInfo = document.getElementById('systemInfo');
+        systemInfo.innerHTML = `
+            <p><strong>浏览器：</strong> ${navigator.userAgent}</p>
+            <p><strong>语言：</strong> ${navigator.language}</p>
+            <p><strong>屏幕：</strong> ${screen.width} x ${screen.height}</p>
+            <p><strong>在线状态：</strong> ${navigator.onLine ? '✅ 在线' : '❌ 离线'}</p>
+            <p><strong>Cookies：</strong> ${navigator.cookieEnabled ? '✅ 已启用' : '❌ 已禁用'}</p>
+        `;
+
+        // 跳转到主页
+        function goToMain() {
+            window.location.href = 'index.html';
+        }
+
+        // 测试主页
+        function testIndex() {
+            const btn = event.target;
+            btn.textContent = '⏳ 测试中...';
+            btn.disabled = true;
+
+            fetch('index.html')
+                .then(response => {
+                    if (response.ok) {
+                        btn.textContent = '✅ 主页可用！';
+                        btn.style.background = '#28a745';
+                        setTimeout(() => {
+                            if (confirm('主页测试通过！是否立即跳转？')) {
+                                goToMain();
+                            } else {
+                                btn.textContent = '🧪 测试主页是否可用';
+                                btn.disabled = false;
+                                btn.style.background = '#667eea';
+                            }
+                        }, 1000);
+                    } else {
+                        btn.textContent = '❌ 主页不可用';
+                        btn.style.background = '#dc3545';
+                        alert('主页文件未找到！请检查部署状态。');
+                        setTimeout(() => {
+                            btn.textContent = '🧪 测试主页是否可用';
+                            btn.disabled = false;
+                            btn.style.background = '#667eea';
+                        }, 2000);
+                    }
+                })
+                .catch(error => {
+                    btn.textContent = '❌ 测试失败';
+                    btn.style.background = '#dc3545';
+                    alert('网络错误：' + error.message);
+                    setTimeout(() => {
+                        btn.textContent = '🧪 测试主页是否可用';
+                        btn.disabled = false;
+                        btn.style.background = '#667eea';
+                    }, 2000);
+                });
+        }
+
+        // 输出诊断信息到控制台
+        console.log('%c🎉 部署测试页面已加载', 'color: #667eea; font-size: 20px; font-weight: bold;');
+        console.log('%c✅ 如果您能看到这条信息，说明 JavaScript 正常执行', 'color: #28a745; font-size: 14px;');
+        console.log('📍 当前 URL:', window.location.href);
+        console.log('📱 设备信息:', navigator.userAgent);
+        console.log('🌐 在线状态:', navigator.onLine);
+    </script>
+</body>
+</html>

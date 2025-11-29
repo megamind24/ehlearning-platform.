@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据导入工具 - Data Import Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 标题 -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-file-import text-blue-600"></i>
+                数据导入工具
+            </h1>
+            <p class="text-gray-600">批量导入单词数据</p>
+            <div class="mt-3 inline-block bg-yellow-100 border border-yellow-300 text-yellow-800 px-4 py-2 rounded-lg text-sm">
+                <i class="fas fa-info-circle mr-1"></i>
+                <strong>提示：</strong>语法题目导入功能已弃用，系统现使用语法点学习模式（70个语法点）
+            </div>
+        </div>
+
+        <!-- 导航标签 -->
+        <div class="bg-white rounded-xl shadow-sm p-2 mb-6 flex space-x-2">
+            <button onclick="switchTab('words')" 
+                    class="flex-1 py-3 px-6 rounded-lg font-medium transition-all tab-btn active" 
+                    data-tab="words">
+                <i class="fas fa-book mr-2"></i>单词导入
+            </button>
+            <button onclick="switchTab('grammar')" 
+                    class="flex-1 py-3 px-6 rounded-lg font-medium transition-all tab-btn" 
+                    data-tab="grammar">
+                <i class="fas fa-spell-check mr-2"></i>语法题目导入
+            </button>
+            <button onclick="switchTab('templates')" 
+                    class="flex-1 py-3 px-6 rounded-lg font-medium transition-all tab-btn" 
+                    data-tab="templates">
+                <i class="fas fa-download mr-2"></i>下载模板
+            </button>
+        </div>
+
+        <!-- 单词导入 -->
+        <div id="wordsTab" class="tab-content">
+            <div class="bg-white rounded-xl shadow-lg p-8 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-book text-blue-600 mr-2"></i>
+                    单词数据导入
+                </h2>
+                
+                <!-- 上传区域 -->
+                <div class="border-2 border-dashed border-blue-300 rounded-lg p-8 text-center mb-6 hover:border-blue-500 transition-all cursor-pointer" 
+                     onclick="document.getElementById('wordFileInput').click()">
+                    <i class="fas fa-cloud-upload-alt text-6xl text-blue-400 mb-4"></i>
+                    <p class="text-lg font-medium text-gray-700 mb-2">点击上传 Excel 文件</p>
+                    <p class="text-sm text-gray-500">支持 .xlsx 和 .xls 格式</p>
+                    <input type="file" id="wordFileInput" accept=".xlsx,.xls" class="hidden" onchange="handleWordFile(event)">
+                </div>
+
+                <!-- 数据预览 -->
+                <div id="wordPreview" class="hidden">
+                    <h3 class="text-lg font-bold text-gray-700 mb-3">
+                        <i class="fas fa-eye mr-2"></i>数据预览
+                    </h3>
+                    <div id="wordPreviewContent" class="overflow-x-auto mb-4"></div>
+                    <div class="flex space-x-4">
+                        <button onclick="importWords()" 
+                                class="flex-1 btn-primary text-white py-3 rounded-lg font-medium transition-all">
+                            <i class="fas fa-check mr-2"></i>确认导入 (<span id="wordCount">0</span> 个单词)
+                        </button>
+                        <button onclick="cancelImport('word')" 
+                                class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-300">
+                            <i class="fas fa-times mr-2"></i>取消
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 使用说明 -->
+            <div class="bg-blue-50 rounded-xl p-6">
+                <h3 class="font-bold text-blue-900 mb-3">
+                    <i class="fas fa-info-circle mr-2"></i>使用说明
+                </h3>
+                <ol class="list-decimal list-inside space-y-2 text-blue-800 text-sm">
+                    <li>下载"单词模板"Excel文件</li>
+                    <li>按照模板格式填写单词数据</li>
+                    <li>上传填写好的Excel文件</li>
+                    <li>预览数据无误后点击"确认导入"</li>
+                    <li>数据会自动添加到系统中</li>
+                </ol>
+                <p class="mt-3 text-sm text-blue-700">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    注意：ID必须唯一，格式为 w001, w002, w003...
+                </p>
+            </div>
+        </div>
+
+        <!-- 语法题目导入 -->
+        <div id="grammarTab" class="tab-content hidden">
+            <!-- 弃用提示 -->
+            <div class="bg-red-50 border-2 border-red-200 rounded-xl p-8 mb-6">
+                <div class="text-center">
+                    <i class="fas fa-exclamation-triangle text-red-500 text-5xl mb-4"></i>
+                    <h2 class="text-2xl font-bold text-red-800 mb-3">功能已弃用</h2>
+                    <p class="text-red-700 mb-4">
+                        语法题目导入功能已被新的<strong>语法点学习系统</strong>替代。
+                    </p>
+                    <div class="bg-white rounded-lg p-4 mb-4">
+                        <h3 class="font-bold text-gray-800 mb-2">新系统特性：</h3>
+                        <ul class="text-left text-gray-700 space-y-2">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>70个完整语法点</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>500+双语例句</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>详细规则说明</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>常见错误提示</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>学习技巧分享</li>
+                        </ul>
+                    </div>
+                    <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-all">
+                        <i class="fas fa-arrow-left mr-2"></i>返回主页使用新系统
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 原功能保留但禁用 -->
+            <div class="bg-white rounded-xl shadow-lg p-8 mb-6 opacity-50 pointer-events-none">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-spell-check text-purple-600 mr-2"></i>
+                    语法题目数据导入（已禁用）
+                </h2>
+                
+                <!-- 上传区域 -->
+                <div class="border-2 border-dashed border-purple-300 rounded-lg p-8 text-center mb-6 hover:border-purple-500 transition-all cursor-pointer" 
+                     onclick="document.getElementById('grammarFileInput').click()">
+                    <i class="fas fa-cloud-upload-alt text-6xl text-purple-400 mb-4"></i>
+                    <p class="text-lg font-medium text-gray-700 mb-2">点击上传 Excel 文件</p>
+                    <p class="text-sm text-gray-500">支持 .xlsx 和 .xls 格式</p>
+                    <input type="file" id="grammarFileInput" accept=".xlsx,.xls" class="hidden" onchange="handleGrammarFile(event)">
+                </div>
+
+                <!-- 数据预览 -->
+                <div id="grammarPreview" class="hidden">
+                    <h3 class="text-lg font-bold text-gray-700 mb-3">
+                        <i class="fas fa-eye mr-2"></i>数据预览
+                    </h3>
+                    <div id="grammarPreviewContent" class="overflow-x-auto mb-4"></div>
+                    <div class="flex space-x-4">
+                        <button onclick="importGrammar()" 
+                                class="flex-1 btn-primary text-white py-3 rounded-lg font-medium transition-all">
+                            <i class="fas fa-check mr-2"></i>确认导入 (<span id="grammarCount">0</span> 道题)
+                        </button>
+                        <button onclick="cancelImport('grammar')" 
+                                class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-300">
+                            <i class="fas fa-times mr-2"></i>取消
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 使用说明 -->
+            <div class="bg-purple-50 rounded-xl p-6">
+                <h3 class="font-bold text-purple-900 mb-3">
+                    <i class="fas fa-info-circle mr-2"></i>使用说明
+                </h3>
+                <div class="bg-yellow-100 border-l-4 border-yellow-500 p-4 mb-4">
+                    <p class="text-yellow-800 font-medium">
+                        <i class="fas fa-magic mr-2"></i>智能生成功能：
+                    </p>
+                    <p class="text-yellow-700 text-sm mt-1">
+                        只需填写 <strong>语法知识点</strong>，系统将自动生成2-3道练习题、选项、正确答案、解析和难度分类！
+                    </p>
+                </div>
+                <ol class="list-decimal list-inside space-y-2 text-purple-800 text-sm">
+                    <li>下载"语法简化模板"（只需填写基本信息和语法点）</li>
+                    <li>或下载"语法完整模板"（手动填写所有内容）</li>
+                    <li>上传填写好的Excel文件</li>
+                    <li>预览数据无误后点击"确认导入"</li>
+                    <li>数据会自动添加到系统中</li>
+                </ol>
+                <div class="mt-4 p-3 bg-purple-100 rounded-lg">
+                    <p class="text-xs font-medium text-purple-900 mb-2">
+                        <i class="fas fa-book-open mr-1"></i>支持的教材格式：
+                    </p>
+                    <p class="text-xs text-purple-800">
+                        • Eyes Open, Reading Explorer（原有）<br>
+                        • Essential Grammar in Use（剑桥语法系列）<br>
+                        • English Grammar in Use<br>
+                        • Advanced Grammar in Use<br>
+                        • 或任何自定义教材名称
+                    </p>
+                </div>
+                <div class="mt-3 p-3 bg-purple-100 rounded-lg">
+                    <p class="text-xs font-medium text-purple-900 mb-2">
+                        <i class="fas fa-layer-group mr-1"></i>支持的级别格式：
+                    </p>
+                    <p class="text-xs text-purple-800">
+                        • CEFR标准：A1, A2, B1, B2, C1, C2<br>
+                        • CEFR范围：Elementary (A1-B1), Intermediate (B1-B2)<br>
+                        • 传统格式：Level 1, Beginner, Intermediate, Advanced<br>
+                        • 中文格式：七上、八下、九上等
+                    </p>
+                </div>
+                <p class="mt-3 text-sm text-purple-700">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    注意：ID必须唯一，格式为 g001, g002, g003...
+                </p>
+            </div>
+        </div>
+
+        <!-- 模板下载 -->
+        <div id="templatesTab" class="tab-content hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 单词模板 -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-book text-6xl text-blue-500 mb-4"></i>
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">单词数据模板</h3>
+                        <p class="text-sm text-gray-600 mb-4">包含单词、音标、释义、例句等字段</p>
+                    </div>
+                    <button onclick="downloadWordTemplate()" 
+                            class="w-full btn-primary text-white py-3 rounded-lg font-medium transition-all">
+                        <i class="fas fa-download mr-2"></i>下载单词模板
+                    </button>
+                    <div class="mt-4 text-xs text-gray-500">
+                        <p class="mb-1"><strong>包含字段：</strong></p>
+                        <p>id, textbook, level, unit, word, phonetic, chineseMeaning, partOfSpeech, example1, example2, example3</p>
+                        <p class="mt-2 text-yellow-700">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            <strong>提示：</strong>也兼容旧格式（meaning 字段）
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 语法题目模板 -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-spell-check text-6xl text-purple-500 mb-4"></i>
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">语法题目模板</h3>
+                        <p class="text-sm text-gray-600 mb-4">包含题目、选项、答案、解析等字段</p>
+                    </div>
+                    <button onclick="downloadGrammarTemplate()" 
+                            class="w-full btn-primary text-white py-3 rounded-lg font-medium transition-all">
+                        <i class="fas fa-download mr-2"></i>下载语法模板
+                    </button>
+                    <div class="mt-4 text-xs text-gray-500">
+                        <p class="mb-1"><strong>包含字段：</strong></p>
+                        <p>id, textbook, level, unit, type, grammarPoint, question, options/correctAnswer, explanation, difficulty</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模板说明 -->
+            <div class="bg-yellow-50 rounded-xl p-6 mt-6">
+                <h3 class="font-bold text-yellow-900 mb-3">
+                    <i class="fas fa-lightbulb mr-2"></i>模板使用提示
+                </h3>
+                <ul class="space-y-2 text-yellow-800 text-sm">
+                    <li><i class="fas fa-check-circle text-green-600 mr-2"></i>每个模板都包含示例数据，可以直接参考</li>
+                    <li><i class="fas fa-check-circle text-green-600 mr-2"></i>填写时请保持字段名称不变</li>
+                    <li><i class="fas fa-check-circle text-green-600 mr-2"></i>ID必须是唯一的，不能重复</li>
+                    <li><i class="fas fa-check-circle text-green-600 mr-2"></i>音标请使用国际音标（IPA）格式</li>
+                    <li><i class="fas fa-check-circle text-green-600 mr-2"></i>例句和选项用英文逗号分隔</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 返回主页 -->
+        <div class="text-center mt-8">
+            <a href="index.html" 
+               class="inline-block bg-gray-200 text-gray-700 px-8 py-3 rounded-lg font-medium hover:bg-gray-300 transition-all">
+                <i class="fas fa-arrow-left mr-2"></i>返回主页
+            </a>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/sentence_generator.js"></script>
+    <script src="js/grammar_generator.js"></script>
+    <script src="js/grammar_generator_enhanced.js"></script>
+    <script>
+        // 注意：语法识别器已移除，语法题目导入功能已弃用
+        console.log('ℹ️ 系统已切换到新的语法点学习模式（70个语法点）');
+        console.log('ℹ️ 语法题目导入功能已弃用');
+        
+        let wordData = [];
+        let grammarData = [];
+
+        // 切换标签
+        function switchTab(tab) {
+            // 隐藏所有内容
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('active', 'bg-blue-500', 'text-white');
+                el.classList.add('text-gray-600');
+            });
+
+            // 显示选中的内容
+            document.getElementById(tab + 'Tab').classList.remove('hidden');
+            const btn = document.querySelector(`[data-tab="${tab}"]`);
+            btn.classList.add('active', 'bg-blue-500', 'text-white');
+            btn.classList.remove('text-gray-600');
+        }
+
+        // 处理单词文件上传
+        function handleWordFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+                    // 转换数据格式
+                    wordData = jsonData.map(row => {
+                        const word = {
+                            id: row.id || '',
+                            textbook: row.textbook || '',
+                            level: row.level || '',
+                            unit: row.unit || '',
+                            word: row.word || '',
+                            phonetic: row.phonetic || '',
+                            partOfSpeech: row.partOfSpeech || '',
+                            // 🔥 v8.0.7: 字段名统一 - 兼容 meaning 和 chineseMeaning
+                            chineseMeaning: row.chineseMeaning || row.meaning || '',
+                            // 🔥 v8.0.7: 例句结构（方案 A）- 保留 example1/2/3
+                            example1: row.example1 || '',
+                            example2: row.example2 || '',
+                            example3: row.example3 || ''
+                        };
+                        
+                        // 🌟 自动生成例句（如果没有例句）
+                        const existingExamples = [word.example1, word.example2, word.example3].filter(e => e && e.trim());
+                        if (existingExamples.length < 3 && word.word && word.partOfSpeech) {
+                            const needCount = 3 - existingExamples.length;
+                            const generated = SentenceGenerator.generateSentences(
+                                word.word, 
+                                word.partOfSpeech, 
+                                needCount
+                            );
+                            
+                            let exampleIndex = 1;
+                            ['example1', 'example2', 'example3'].forEach((key, idx) => {
+                                if (!word[key] || !word[key].trim()) {
+                                    if (generated[idx - existingExamples.length]) {
+                                        word[key] = generated[idx - existingExamples.length];
+                                    }
+                                }
+                            });
+                        }
+                        
+                        return word;
+                    });
+
+                    displayWordPreview();
+                } catch (error) {
+                    alert('文件解析失败：' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 显示单词预览
+        function displayWordPreview() {
+            const preview = document.getElementById('wordPreview');
+            const content = document.getElementById('wordPreviewContent');
+            
+            // 统计自动生成的例句数量
+            let autoGeneratedCount = 0;
+            wordData.forEach(word => {
+                if (word.examples && word.examples.length > 0) {
+                    // 简单判断：如果例句包含模板特征，认为是自动生成的
+                    autoGeneratedCount++;
+                }
+            });
+            
+            let html = `
+                ${autoGeneratedCount > 0 ? `
+                <div class="bg-green-50 border-2 border-green-200 rounded-lg p-4 mb-4">
+                    <p class="text-green-800">
+                        <i class="fas fa-magic mr-2"></i>
+                        <strong>智能生成：</strong>已为 <span class="font-bold">${autoGeneratedCount}</span> 个单词自动生成例句
+                    </p>
+                </div>
+                ` : ''}
+                
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="p-2 text-left">ID</th>
+                            <th class="p-2 text-left">教材</th>
+                            <th class="p-2 text-left">级别</th>
+                            <th class="p-2 text-left">单元</th>
+                            <th class="p-2 text-left">单词</th>
+                            <th class="p-2 text-left">音标</th>
+                            <th class="p-2 text-left">释义</th>
+                            <th class="p-2 text-left">词性</th>
+                            <th class="p-2 text-left">例句</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            wordData.forEach(word => {
+                // 🔥 v8.0.7: 更新例句显示逻辑（方案 A - 支持多例句）
+                const examples = [word.example1, word.example2, word.example3].filter(e => e && e.trim());
+                const examplesDisplay = examples.length > 0 
+                    ? `<span class="text-green-600"><i class="fas fa-check-circle mr-1"></i>有(${examples.length})</span>`
+                    : '<span class="text-red-600"><i class="fas fa-times-circle mr-1"></i>无</span>';
+                    
+                html += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-2">${word.id}</td>
+                        <td class="p-2">${word.textbook}</td>
+                        <td class="p-2">${word.level}</td>
+                        <td class="p-2">${word.unit}</td>
+                        <td class="p-2 font-medium">${word.word}</td>
+                        <td class="p-2 text-gray-600">${word.phonetic}</td>
+                        <td class="p-2">${word.chineseMeaning}</td>
+                        <td class="p-2">
+                            <span class="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs">
+                                ${word.partOfSpeech}
+                            </span>
+                        </td>
+                        <td class="p-2">${examplesDisplay}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            content.innerHTML = html;
+            document.getElementById('wordCount').textContent = wordData.length;
+            preview.classList.remove('hidden');
+        }
+
+        // 处理语法文件上传（已禁用）
+        function handleGrammarFile(event) {
+            alert('语法题目导入功能已弃用。\n\n系统现已切换到新的语法点学习模式（70个语法点）。\n\n请返回主页使用新的语法点学习功能。');
+            event.target.value = ''; // 清空文件选择
+            return;
+            
+            // 以下代码已禁用
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+                    grammarData = [];
+                    let autoGeneratedCount = 0;
+
+                    jsonData.forEach((row, index) => {
+                        const base = {
+                            id: row.id || `g${String(index + 1).padStart(3, '0')}`,
+                            textbook: row.textbook || '',
+                            level: row.level || '',
+                            unit: row.unit || '',
+                            grammarPoint: row.grammarPoint || ''
+                        };
+
+                        // 检查是否需要自动生成题目
+                        const needAutoGenerate = !row.question || row.question.trim() === '';
+                        
+                        if (needAutoGenerate && base.grammarPoint) {
+                            // 🤖 智能识别语法点 (使用 Grammar in Use 专用识别器)
+                            const recognition = GrammarRecognizerGIU.recognize(base.grammarPoint);
+                            
+                            if (recognition.recognized) {
+                                console.log(`✅ [GIU识别] "${base.grammarPoint}" → "${recognition.standardName}" (置信度: ${recognition.confidence}%, 方法: ${recognition.method})`);
+                                console.log(`   📝 生成器模板: "${recognition.generatorTemplate}"`);
+                                
+                                // 显示额外信息
+                                if (recognition.isQuestion) {
+                                    console.log(`   ❓ 疑问句格式: 是`);
+                                }
+                                if (recognition.hasMultiplePoints) {
+                                    console.log(`   🔗 并列语法点: ${recognition.points.length} 个 - ${recognition.points.map(p => p.standardName).join(', ')}`);
+                                }
+                            } else {
+                                console.warn(`⚠️ [GIU识别] 无法识别语法点: "${base.grammarPoint}"`);
+                                if (recognition.suggestion && recognition.suggestion.length > 0) {
+                                    console.log(`💡 建议相似语法点: ${recognition.suggestion.join(', ')}`);
+                                }
+                            }
+                            
+                            // 🔥 关键：使用生成器模板名称生成题目
+                            const grammarPointForGenerator = recognition.recognized && recognition.generatorTemplate 
+                                ? recognition.generatorTemplate 
+                                : base.grammarPoint;
+                            
+                            console.log(`   🎯 调用生成器: "${grammarPointForGenerator}"`);
+                            
+                            // 生成题目，传递额外的上下文信息
+                            const generated = GrammarGenerator.generateQuestions(
+                                grammarPointForGenerator,
+                                row.count || 2, // 默认生成2道题
+                                base.textbook,
+                                base.level,
+                                base.unit,
+                                {
+                                    isQuestion: recognition.isQuestion,
+                                    hasMultiplePoints: recognition.hasMultiplePoints,
+                                    points: recognition.points || []
+                                }
+                            );
+                            
+                            // 保留原始语法点名称在题目中
+                            generated.forEach(q => {
+                                q.grammarPoint = base.grammarPoint; // 保留用户输入的原始名称
+                                if (recognition.recognized) {
+                                    q._standardGrammarPoint = recognition.standardName; // 内部标准名称
+                                    q._recognitionConfidence = recognition.confidence;
+                                    q._recognitionMethod = recognition.method;
+                                }
+                            });
+                            
+                            // 添加生成的题目
+                            generated.forEach((q, i) => {
+                                grammarData.push({
+                                    ...q,
+                                    id: `${base.id}_${i + 1}`
+                                });
+                            });
+                            
+                            autoGeneratedCount += generated.length;
+                            
+                        } else {
+                            // 📝 手动模式：完整填写了题目信息
+                            base.type = row.type || 'single-choice';
+                            base.difficulty = row.difficulty || 'medium';
+
+                            // 根据题型添加特定字段
+                            if (row.type === 'single-choice' || row.type === 'multiple-choice') {
+                                base.question = row.question || '';
+                                base.options = row.options ? row.options.split(',').map(o => o.trim()) : [];
+                                base.correctAnswer = row.correctAnswer || '';
+                                base.explanation = row.explanation || '';
+                            } else if (row.type === 'fill-blank') {
+                                base.question = row.question || '';
+                                base.correctAnswer = row.correctAnswer || '';
+                                base.explanation = row.explanation || '';
+                            } else if (row.type === 'correction') {
+                                base.incorrectSentence = row.incorrectSentence || '';
+                                base.correctSentence = row.correctSentence || '';
+                                base.errorExplanation = row.errorExplanation || '';
+                            }
+
+                            grammarData.push(base);
+                        }
+                    });
+
+                    // 提示自动生成的数量
+                    if (autoGeneratedCount > 0) {
+                        setTimeout(() => {
+                            alert(`✅ 文件解析成功！\n\n🤖 自动生成了 ${autoGeneratedCount} 道题目\n📝 手动填写了 ${grammarData.length - autoGeneratedCount} 道题目\n\n总计：${grammarData.length} 道题目`);
+                        }, 100);
+                    }
+
+                    displayGrammarPreview();
+                } catch (error) {
+                    alert('文件解析失败：' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 显示语法题预览
+        function displayGrammarPreview() {
+            const preview = document.getElementById('grammarPreview');
+            const content = document.getElementById('grammarPreviewContent');
+            
+            let html = `
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="p-2 text-left">ID</th>
+                            <th class="p-2 text-left">教材</th>
+                            <th class="p-2 text-left">级别</th>
+                            <th class="p-2 text-left">单元</th>
+                            <th class="p-2 text-left">题型</th>
+                            <th class="p-2 text-left">语法点</th>
+                            <th class="p-2 text-left">题目/内容</th>
+                            <th class="p-2 text-left">难度</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            grammarData.forEach(q => {
+                // 获取题目内容预览
+                let questionPreview = '';
+                if (q.question) {
+                    questionPreview = q.question.substring(0, 30) + (q.question.length > 30 ? '...' : '');
+                } else if (q.incorrectSentence) {
+                    questionPreview = q.incorrectSentence.substring(0, 30) + '...';
+                }
+
+                // 题型中文名称
+                const typeNames = {
+                    'single-choice': '单选',
+                    'multiple-choice': '多选',
+                    'fill-blank': '填空',
+                    'correction': '改错',
+                    'translation': '翻译'
+                };
+
+                // 难度标记
+                const difficultyColors = {
+                    'easy': 'bg-green-100 text-green-700',
+                    'medium': 'bg-yellow-100 text-yellow-700',
+                    'hard': 'bg-red-100 text-red-700'
+                };
+
+                html += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-2 text-xs">${q.id}</td>
+                        <td class="p-2">${q.textbook}</td>
+                        <td class="p-2">${q.level}</td>
+                        <td class="p-2">${q.unit}</td>
+                        <td class="p-2">
+                            <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">
+                                ${typeNames[q.type] || q.type}
+                            </span>
+                        </td>
+                        <td class="p-2 font-medium text-purple-600">${q.grammarPoint}</td>
+                        <td class="p-2 text-gray-600">${questionPreview}</td>
+                        <td class="p-2">
+                            <span class="px-2 py-1 rounded text-xs ${difficultyColors[q.difficulty] || 'bg-gray-100'}">
+                                ${q.difficulty}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            content.innerHTML = html;
+            document.getElementById('grammarCount').textContent = grammarData.length;
+            preview.classList.remove('hidden');
+        }
+
+        // 导入单词
+        function importWords() {
+            if (wordData.length === 0) {
+                alert('没有数据可导入！');
+                return;
+            }
+
+            try {
+                const data = DataManager.getData();
+                
+                // 添加新单词
+                wordData.forEach(word => {
+                    // 检查ID是否已存在
+                    if (!data.words.find(w => w.id === word.id)) {
+                        data.words.push(word);
+                    } else {
+                        console.warn(`单词 ${word.id} 已存在，跳过`);
+                    }
+                });
+
+                DataManager.saveData(data);
+                alert(`成功导入 ${wordData.length} 个单词！\n\n请返回主页刷新查看。`);
+                cancelImport('word');
+            } catch (error) {
+                alert('导入失败：' + error.message);
+            }
+        }
+
+        // 导入语法题（已禁用）
+        function importGrammar() {
+            alert('语法题目导入功能已弃用！');
+            return;
+            
+            // 以下代码已禁用
+            if (grammarData.length === 0) {
+                alert('没有数据可导入！');
+                return;
+            }
+
+            try {
+                const data = DataManager.getData();
+                
+                // 添加新题目
+                grammarData.forEach(q => {
+                    // 检查ID是否已存在
+                    if (!data.grammarQuestions.find(gq => gq.id === q.id)) {
+                        data.grammarQuestions.push(q);
+                    } else {
+                        console.warn(`题目 ${q.id} 已存在，跳过`);
+                    }
+                });
+
+                DataManager.saveData(data);
+                alert(`成功导入 ${grammarData.length} 道题目！\n\n请返回主页刷新查看。`);
+                cancelImport('grammar');
+            } catch (error) {
+                alert('导入失败：' + error.message);
+            }
+        }
+
+        // 取消导入
+        function cancelImport(type) {
+            if (type === 'word') {
+                document.getElementById('wordPreview').classList.add('hidden');
+                document.getElementById('wordFileInput').value = '';
+                wordData = [];
+            } else {
+                document.getElementById('grammarPreview').classList.add('hidden');
+                document.getElementById('grammarFileInput').value = '';
+                grammarData = [];
+            }
+        }
+
+        // 下载单词模板
+        function downloadWordTemplate() {
+            // 🔥 v8.0.7: 更新模板 - 方案 A（支持多例句）
+            const template = [
+                {
+                    id: 'w001',
+                    textbook: 'Eyes Open',
+                    level: 'Level 1',
+                    unit: 'Unit 1',
+                    word: 'adventure',
+                    phonetic: '/ədˈven.tʃər/',
+                    chineseMeaning: '冒险；奇遇',
+                    partOfSpeech: 'noun',
+                    example1: 'She had many adventures in Africa.',
+                    example2: 'Life is an adventure.',
+                    example3: 'We went on an adventure to the mountains.'
+                },
+                {
+                    id: 'w002',
+                    textbook: 'Eyes Open',
+                    level: 'Level 1',
+                    unit: 'Unit 1',
+                    word: 'explore',
+                    phonetic: '/ɪkˈsplɔːr/',
+                    chineseMeaning: '探索；探险',
+                    partOfSpeech: 'verb',
+                    example1: 'They explored the Amazon jungle.',
+                    example2: 'Let us explore new possibilities.',
+                    example3: 'Scientists explore the ocean depths.'
+                }
+            ];
+
+            const ws = XLSX.utils.json_to_sheet(template);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '单词数据');
+            XLSX.writeFile(wb, '单词导入模板.xlsx');
+        }
+
+        // 下载语法模板（已禁用）
+        function downloadGrammarTemplate() {
+            alert('语法模板下载功能已弃用！\n\n系统现使用语法点学习模式，无需导入语法题目。');
+            return;
+            
+            // 以下代码已禁用
+            const template = [
+                {
+                    id: 'g001',
+                    textbook: 'Eyes Open',
+                    level: 'Level 1',
+                    unit: 'Unit 1',
+                    type: 'single-choice',
+                    grammarPoint: 'Present Simple',
+                    question: 'She ___ to school every day.',
+                    options: 'go,goes,going,to go',
+                    correctAnswer: 'B',
+                    explanation: '第三人称单数现在时需要加s',
+                    difficulty: 'easy'
+                },
+                {
+                    id: 'g002',
+                    textbook: 'Reading Explorer',
+                    level: 'Level 1',
+                    unit: 'Unit 1A',
+                    type: 'fill-blank',
+                    grammarPoint: 'Prepositions',
+                    question: 'The book is ___ the table.',
+                    correctAnswer: 'on',
+                    explanation: '在...上面用on',
+                    difficulty: 'easy'
+                }
+            ];
+
+            const ws = XLSX.utils.json_to_sheet(template);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '语法题目');
+            XLSX.writeFile(wb, '语法题目导入模板.xlsx');
+        }
+    </script>
+</body>
+</html>

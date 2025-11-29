@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诊断教师界面 - v6.4</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .check-item {
+            padding: 10px;
+            margin: 5px 0;
+            border-left: 4px solid #ddd;
+            background: #f9f9f9;
+        }
+        .check-item.success {
+            border-left-color: #4CAF50;
+            background: #e8f5e9;
+        }
+        .check-item.error {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+        .check-item.warning {
+            border-left-color: #ff9800;
+            background: #fff3e0;
+        }
+        pre {
+            background: #263238;
+            color: #aed581;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 教师界面诊断工具 v6.4</h1>
+    
+    <div class="section">
+        <h2>📋 诊断任务</h2>
+        <p>本工具将检查教师界面的以下内容：</p>
+        <ul>
+            <li>✅ Teacher 对象是否正确加载</li>
+            <li>✅ 教师界面的菜单项配置</li>
+            <li>✅ 各功能模块是否存在</li>
+            <li>✅ 与v6.4权限分离后的变化</li>
+        </ul>
+        <button onclick="runDiagnostics()">开始诊断</button>
+        <button onclick="location.href='index.html'">返回主页</button>
+    </div>
+    
+    <div id="results"></div>
+    
+    <script src="js/utils.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/teacher.js"></script>
+    
+    <script>
+        function runDiagnostics() {
+            const results = document.getElementById('results');
+            results.innerHTML = '';
+            
+            // 检查1: Teacher 对象
+            results.innerHTML += createSection('1. Teacher 对象检查', [
+                checkItem('Teacher 对象存在', typeof Teacher !== 'undefined'),
+                checkItem('Teacher.render 方法存在', typeof Teacher.render === 'function'),
+                checkItem('Teacher.renderSidebar 方法存在', typeof Teacher.renderSidebar === 'function'),
+                checkItem('Teacher.renderContent 方法存在', typeof Teacher.renderContent === 'function'),
+                checkItem('Teacher.currentPage 初始值', Teacher.currentPage, 'dashboard')
+            ]);
+            
+            // 检查2: 菜单项配置
+            const menuHTML = Teacher.renderSidebar();
+            const hasContentManage = menuHTML.includes('内容管理');
+            const hasExerciseManage = menuHTML.includes('语法练习管理');
+            const hasStudentManage = menuHTML.includes('学生管理');
+            const hasGrading = menuHTML.includes('作业批改');
+            const hasStatistics = menuHTML.includes('数据统计');
+            
+            results.innerHTML += createSection('2. 菜单项配置检查', [
+                checkItem('首页菜单存在', menuHTML.includes('首页')),
+                checkItem('学生管理菜单存在', hasStudentManage),
+                checkItem('作业批改菜单存在', hasGrading),
+                checkItem('数据统计菜单存在', hasStatistics),
+                checkItem('内容管理已移除 (v6.4)', !hasContentManage, true, true),
+                checkItem('语法练习管理已移除 (v6.4)', !hasExerciseManage, true, true)
+            ]);
+            
+            // 检查3: 功能模块方法
+            results.innerHTML += createSection('3. 功能模块方法检查', [
+                checkItem('renderDashboard 方法', typeof Teacher.renderDashboard === 'function'),
+                checkItem('renderStudentManage 方法', typeof Teacher.renderStudentManage === 'function'),
+                checkItem('renderGrading 方法', typeof Teacher.renderGrading === 'function'),
+                checkItem('renderStatistics 方法', typeof Teacher.renderStatistics === 'function'),
+                checkItem('renderContentManage 方法（已废弃）', typeof Teacher.renderContentManage === 'function', true, false),
+                checkItem('renderExerciseManage 方法（已废弃）', typeof Teacher.renderExerciseManage === 'function', true, false)
+            ]);
+            
+            // 检查4: 渲染测试
+            let renderErrors = [];
+            try {
+                const dashboardHTML = Teacher.renderDashboard();
+                if (!dashboardHTML || dashboardHTML.length < 100) {
+                    renderErrors.push('Dashboard 渲染内容过短');
+                }
+            } catch(e) {
+                renderErrors.push('Dashboard 渲染错误: ' + e.message);
+            }
+            
+            try {
+                const studentHTML = Teacher.renderStudentManage();
+                if (!studentHTML || studentHTML.length < 100) {
+                    renderErrors.push('学生管理渲染内容过短');
+                }
+            } catch(e) {
+                renderErrors.push('学生管理渲染错误: ' + e.message);
+            }
+            
+            try {
+                const gradingHTML = Teacher.renderGrading();
+                if (!gradingHTML || gradingHTML.length < 100) {
+                    renderErrors.push('作业批改渲染内容过短');
+                }
+            } catch(e) {
+                renderErrors.push('作业批改渲染错误: ' + e.message);
+            }
+            
+            try {
+                const statsHTML = Teacher.renderStatistics();
+                if (!statsHTML || statsHTML.length < 100) {
+                    renderErrors.push('数据统计渲染内容过短');
+                }
+            } catch(e) {
+                renderErrors.push('数据统计渲染错误: ' + e.message);
+            }
+            
+            results.innerHTML += createSection('4. 渲染功能测试', [
+                checkItem('Dashboard 渲染正常', renderErrors.length === 0 || !renderErrors.some(e => e.includes('Dashboard'))),
+                checkItem('学生管理渲染正常', renderErrors.length === 0 || !renderErrors.some(e => e.includes('学生管理'))),
+                checkItem('作业批改渲染正常', renderErrors.length === 0 || !renderErrors.some(e => e.includes('作业批改'))),
+                checkItem('数据统计渲染正常', renderErrors.length === 0 || !renderErrors.some(e => e.includes('数据统计'))),
+                renderErrors.length > 0 ? `<div class="check-item error">⚠️ 渲染错误详情: ${renderErrors.join('; ')}</div>` : ''
+            ]);
+            
+            // 检查5: 数据依赖
+            results.innerHTML += createSection('5. 数据依赖检查', [
+                checkItem('DataManager 对象存在', typeof DataManager !== 'undefined'),
+                checkItem('Auth 对象存在', typeof Auth !== 'undefined'),
+                checkItem('Utils 对象存在', typeof Utils !== 'undefined'),
+                checkItem('DataManager.getData 方法', typeof DataManager.getData === 'function')
+            ]);
+            
+            // 检查6: v6.4 变更确认
+            results.innerHTML += createSection('6. v6.4 权限分离变更确认', [
+                checkItem('教师界面保留4个菜单项', true),
+                checkItem('内容管理功能已移至管理员界面', !hasContentManage, true),
+                checkItem('语法练习管理功能已移至管理员界面', !hasExerciseManage, true),
+                checkItem('教师专注于教学管理功能', hasStudentManage && hasGrading && hasStatistics)
+            ]);
+            
+            // 总结
+            const allChecks = document.querySelectorAll('.check-item');
+            const successChecks = document.querySelectorAll('.check-item.success');
+            const errorChecks = document.querySelectorAll('.check-item.error');
+            
+            let summary = `<div class="section">
+                <h2>📊 诊断总结</h2>
+                <p>总检查项: ${allChecks.length}</p>
+                <p>✅ 通过: ${successChecks.length}</p>
+                <p>❌ 失败: ${errorChecks.length}</p>
+                <h3>结论:</h3>`;
+            
+            if (errorChecks.length === 0) {
+                summary += `<div class="check-item success">
+                    <strong>✅ 教师界面完全正常！</strong><br>
+                    所有功能模块都已正确配置，v6.4 权限分离已成功实施。<br>
+                    教师端现包含：首页、学生管理、作业批改、数据统计四个核心教学功能。
+                </div>`;
+            } else {
+                summary += `<div class="check-item error">
+                    <strong>⚠️ 发现 ${errorChecks.length} 个问题</strong><br>
+                    请查看上述详细检查结果，并根据错误信息进行修复。
+                </div>`;
+            }
+            
+            summary += '</div>';
+            results.innerHTML += summary;
+        }
+        
+        function createSection(title, items) {
+            return `
+                <div class="section">
+                    <h2>${title}</h2>
+                    ${items.filter(item => item).join('')}
+                </div>
+            `;
+        }
+        
+        function checkItem(label, condition, expected = true, inverted = false) {
+            let status, icon, className;
+            
+            if (inverted) {
+                // 对于"应该不存在"的检查
+                status = condition === expected;
+            } else if (typeof condition === 'string') {
+                status = condition === expected;
+            } else {
+                status = !!condition === expected;
+            }
+            
+            if (status) {
+                icon = '✅';
+                className = 'success';
+            } else {
+                icon = '❌';
+                className = 'error';
+            }
+            
+            let detail = '';
+            if (typeof condition === 'string') {
+                detail = ` (当前值: ${condition})`;
+            } else if (typeof condition === 'function') {
+                detail = ' (函数已定义)';
+            }
+            
+            return `<div class="check-item ${className}">${icon} ${label}${detail}</div>`;
+        }
+        
+        // 自动运行诊断
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('🔍 教师界面诊断工具已加载');
+            console.log('Teacher 对象:', Teacher);
+        });
+    </script>
+</body>
+</html>

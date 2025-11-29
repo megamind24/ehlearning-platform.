@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>导出 localStorage 单词数据</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .status-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        
+        .status-label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .status-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .status-value.success {
+            color: #10b981;
+        }
+        
+        .status-value.error {
+            color: #ef4444;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .log-box {
+            background: #1e1e1e;
+            color: #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .log-item {
+            margin-bottom: 5px;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+        
+        .success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📦 导出 localStorage 单词数据</h1>
+        <p class="subtitle">从浏览器本地存储中导出 E.H 英语学习平台的单词数据</p>
+        
+        <div id="warningBox" style="display: none;">
+            <div class="warning">
+                <strong>⚠️ 警告：</strong> 
+                <span id="warningText"></span>
+            </div>
+        </div>
+        
+        <div id="successBox" style="display: none;">
+            <div class="success">
+                <strong>✅ 成功：</strong> 
+                <span id="successText"></span>
+            </div>
+        </div>
+        
+        <div class="status-box">
+            <div class="status-item">
+                <span class="status-label">localStorage 数据</span>
+                <span class="status-value" id="dataStatus">检查中...</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">总单词数</span>
+                <span class="status-value" id="wordCount">--</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">完整单词数</span>
+                <span class="status-value" id="completeCount">--</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">数据质量</span>
+                <span class="status-value" id="quality">--</span>
+            </div>
+        </div>
+        
+        <button id="exportBtn" onclick="exportWords()">📥 导出单词数据 (JSON)</button>
+        <button id="copyBtn" onclick="copyToClipboard()">📋 复制到剪贴板</button>
+        <button onclick="checkData()">🔄 重新检查数据</button>
+        
+        <div class="log-box" id="logBox"></div>
+    </div>
+
+    <script>
+        let wordsData = null;
+        
+        function log(message, type = 'info') {
+            const logBox = document.getElementById('logBox');
+            const time = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ff4444' : type === 'success' ? '#00ff00' : '#00ffff';
+            logBox.innerHTML += `<div class="log-item" style="color: ${color}">[${time}] ${message}</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+        
+        function showWarning(text) {
+            document.getElementById('warningBox').style.display = 'block';
+            document.getElementById('warningText').textContent = text;
+        }
+        
+        function showSuccess(text) {
+            document.getElementById('successBox').style.display = 'block';
+            document.getElementById('successText').textContent = text;
+        }
+        
+        function checkData() {
+            log('开始检查 localStorage 数据...');
+            
+            // 检查 localStorage
+            const data = localStorage.getItem('englishLearningData');
+            
+            if (!data) {
+                log('❌ 未找到 localStorage 数据', 'error');
+                document.getElementById('dataStatus').textContent = '❌ 不存在';
+                document.getElementById('dataStatus').className = 'status-value error';
+                document.getElementById('exportBtn').disabled = true;
+                document.getElementById('copyBtn').disabled = true;
+                showWarning('未找到单词数据！请确保：1) 你在正确的浏览器中打开此文件 2) 之前使用过 E.H 英语学习平台');
+                return;
+            }
+            
+            log('✅ 找到 localStorage 数据', 'success');
+            document.getElementById('dataStatus').textContent = '✅ 存在';
+            document.getElementById('dataStatus').className = 'status-value success';
+            
+            try {
+                // 解析数据
+                const parsed = JSON.parse(data);
+                wordsData = parsed.words || [];
+                
+                log(`✅ 成功解析数据，共 ${wordsData.length} 个单词`, 'success');
+                
+                // 统计完整单词
+                const complete = wordsData.filter(w => 
+                    w.chineseMeaning && w.chineseMeaning.trim() !== '' &&
+                    w.exampleSentence && w.exampleSentence.trim() !== '' &&
+                    w.sentenceTranslation && w.sentenceTranslation.trim() !== ''
+                );
+                
+                const completeRate = Math.round(complete.length / wordsData.length * 100);
+                
+                // 更新界面
+                document.getElementById('wordCount').textContent = wordsData.length;
+                document.getElementById('completeCount').textContent = complete.length;
+                document.getElementById('quality').textContent = `${completeRate}%`;
+                
+                if (completeRate >= 80) {
+                    document.getElementById('quality').className = 'status-value success';
+                    log(`✅ 数据质量：优秀 (${completeRate}%)`, 'success');
+                    showSuccess(`数据质量优秀！${complete.length} 个完整单词，占比 ${completeRate}%`);
+                } else if (completeRate >= 50) {
+                    document.getElementById('quality').className = 'status-value';
+                    log(`👍 数据质量：良好 (${completeRate}%)`);
+                } else {
+                    document.getElementById('quality').className = 'status-value error';
+                    log(`⚠️ 数据质量：需要改进 (${completeRate}%)`, 'error');
+                    showWarning(`数据不完整：只有 ${complete.length} 个完整单词，占比 ${completeRate}%。建议使用 AI 智能补全功能。`);
+                }
+                
+                // 显示示例
+                log('前 3 个单词示例:');
+                wordsData.slice(0, 3).forEach((w, i) => {
+                    log(`  ${i+1}. ${w.word} - ${w.chineseMeaning || '(无释义)'}`);
+                });
+                
+                document.getElementById('exportBtn').disabled = false;
+                document.getElementById('copyBtn').disabled = false;
+                
+            } catch (error) {
+                log(`❌ 解析数据失败: ${error.message}`, 'error');
+                document.getElementById('exportBtn').disabled = true;
+                document.getElementById('copyBtn').disabled = true;
+                showWarning(`数据解析失败：${error.message}`);
+            }
+        }
+        
+        function exportWords() {
+            if (!wordsData || wordsData.length === 0) {
+                alert('没有可导出的数据！');
+                return;
+            }
+            
+            log('准备导出数据...');
+            
+            try {
+                // 创建 JSON 字符串
+                const jsonStr = JSON.stringify(wordsData, null, 2);
+                
+                // 创建 Blob
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                
+                // 创建下载链接
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `words_data_${new Date().toISOString().split('T')[0]}.json`;
+                
+                // 触发下载
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                log('✅ 数据导出成功！文件已下载', 'success');
+                showSuccess(`成功导出 ${wordsData.length} 个单词数据！`);
+                
+            } catch (error) {
+                log(`❌ 导出失败: ${error.message}`, 'error');
+                alert(`导出失败: ${error.message}`);
+            }
+        }
+        
+        function copyToClipboard() {
+            if (!wordsData || wordsData.length === 0) {
+                alert('没有可复制的数据！');
+                return;
+            }
+            
+            log('准备复制到剪贴板...');
+            
+            try {
+                const jsonStr = JSON.stringify(wordsData, null, 2);
+                
+                // 使用现代 Clipboard API
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(jsonStr).then(() => {
+                        log('✅ 数据已复制到剪贴板！', 'success');
+                        showSuccess('数据已复制到剪贴板！请粘贴到文本编辑器中保存。');
+                    }).catch(err => {
+                        log(`❌ 复制失败: ${err.message}`, 'error');
+                        fallbackCopy(jsonStr);
+                    });
+                } else {
+                    fallbackCopy(jsonStr);
+                }
+                
+            } catch (error) {
+                log(`❌ 复制失败: ${error.message}`, 'error');
+                alert(`复制失败: ${error.message}`);
+            }
+        }
+        
+        function fallbackCopy(text) {
+            // 备用复制方法
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = 0;
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                log('✅ 数据已复制到剪贴板（备用方法）', 'success');
+                showSuccess('数据已复制到剪贴板！请粘贴到文本编辑器中保存。');
+            } catch (err) {
+                log(`❌ 备用复制方法也失败了`, 'error');
+                alert('复制失败，请手动复制 Console 中的数据');
+                console.log('单词数据:', text);
+            }
+            
+            document.body.removeChild(textarea);
+        }
+        
+        // 页面加载时自动检查
+        window.addEventListener('DOMContentLoaded', () => {
+            log('='.repeat(50));
+            log('📦 E.H 英语学习平台 - 数据导出工具 v1.0');
+            log('='.repeat(50));
+            checkData();
+        });
+    </script>
+</body>
+</html>

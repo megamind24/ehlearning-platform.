@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>导出单词数据工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-2xl shadow-2xl p-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">
+                📤 单词数据导出工具
+            </h1>
+            
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                <h3 class="font-bold text-blue-800 mb-2">💡 使用说明</h3>
+                <p class="text-blue-700 text-sm">
+                    此工具用于将当前浏览器中的单词数据导出为 JavaScript 代码，
+                    然后可以直接写入 <code class="bg-blue-200 px-2 py-1 rounded">js/data.js</code> 文件中，
+                    这样发布后的网页就能看到单词数据了。
+                </p>
+            </div>
+
+            <div class="mb-6">
+                <button onclick="exportWords()" 
+                        class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-4 px-6 rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl">
+                    📤 导出单词数据
+                </button>
+            </div>
+
+            <div id="result" class="hidden">
+                <div class="mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">📊 数据统计</h3>
+                    <div id="stats" class="bg-gray-50 p-4 rounded-lg"></div>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">📋 导出的代码</h3>
+                    <p class="text-sm text-gray-600 mb-2">
+                        复制下面的代码，替换 <code class="bg-gray-200 px-2 py-1 rounded">js/data.js</code> 
+                        中的 <code class="bg-gray-200 px-2 py-1 rounded">getDefaultWords()</code> 方法：
+                    </p>
+                    <div class="relative">
+                        <textarea id="code" 
+                                  class="w-full h-96 p-4 border-2 border-gray-300 rounded-lg font-mono text-sm"
+                                  readonly></textarea>
+                        <button onclick="copyCode()" 
+                                class="absolute top-2 right-2 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-all">
+                            📋 复制代码
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4">
+                    <h3 class="font-bold text-yellow-800 mb-2">⚠️ 重要提示</h3>
+                    <ol class="text-yellow-700 text-sm space-y-1 list-decimal list-inside">
+                        <li>复制上面的代码</li>
+                        <li>打开 <code class="bg-yellow-200 px-2 py-1 rounded">js/data.js</code> 文件</li>
+                        <li>找到 <code class="bg-yellow-200 px-2 py-1 rounded">getDefaultWords()</code> 方法</li>
+                        <li>用复制的代码替换整个方法</li>
+                        <li>保存文件，重新发布</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div id="noData" class="hidden bg-red-50 border-l-4 border-red-500 p-4">
+                <h3 class="font-bold text-red-800 mb-2">❌ 未找到单词数据</h3>
+                <p class="text-red-700">
+                    当前浏览器中没有单词数据。请先在系统中导入单词，然后再使用此工具。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function exportWords() {
+            // 从 localStorage 获取数据
+            const dataStr = localStorage.getItem('englishLearningData');
+            
+            if (!dataStr) {
+                document.getElementById('noData').classList.remove('hidden');
+                document.getElementById('result').classList.add('hidden');
+                return;
+            }
+
+            const data = JSON.parse(dataStr);
+            const words = data.words || [];
+
+            if (words.length === 0) {
+                document.getElementById('noData').classList.remove('hidden');
+                document.getElementById('result').classList.add('hidden');
+                return;
+            }
+
+            // 显示统计信息
+            const stats = {
+                total: words.length,
+                textbooks: [...new Set(words.map(w => w.textbook))].length,
+                levels: [...new Set(words.map(w => w.level))].length,
+                units: [...new Set(words.map(w => w.unit))].length
+            };
+
+            document.getElementById('stats').innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-blue-600">${stats.total}</div>
+                        <div class="text-sm text-gray-600">单词总数</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-green-600">${stats.textbooks}</div>
+                        <div class="text-sm text-gray-600">教材数</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-purple-600">${stats.levels}</div>
+                        <div class="text-sm text-gray-600">级别数</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-orange-600">${stats.units}</div>
+                        <div class="text-sm text-gray-600">单元数</div>
+                    </div>
+                </div>
+            `;
+
+            // 生成代码
+            const code = generateCode(words);
+            document.getElementById('code').value = code;
+
+            document.getElementById('result').classList.remove('hidden');
+            document.getElementById('noData').classList.add('hidden');
+        }
+
+        function generateCode(words) {
+            // 生成 getDefaultWords() 方法的代码
+            const wordObjects = words.map(w => {
+                return `            {
+                textbook: '${escapeString(w.textbook)}',
+                level: '${escapeString(w.level)}',
+                unit: '${escapeString(w.unit)}',
+                word: '${escapeString(w.word)}',
+                phonetic: '${escapeString(w.phonetic || '')}',
+                partOfSpeech: '${escapeString(w.partOfSpeech || '')}',
+                chineseMeaning: '${escapeString(w.chineseMeaning)}',
+                exampleSentence: '${escapeString(w.exampleSentence || '')}',
+                sentenceTranslation: '${escapeString(w.sentenceTranslation || '')}'
+            }`;
+            }).join(',\n');
+
+            return `    // 默认单词数据
+    getDefaultWords() {
+        return [
+${wordObjects}
+        ];
+    }`;
+        }
+
+        function escapeString(str) {
+            if (!str) return '';
+            return str.replace(/\\/g, '\\\\')
+                      .replace(/'/g, "\\'")
+                      .replace(/"/g, '\\"')
+                      .replace(/\n/g, '\\n')
+                      .replace(/\r/g, '\\r')
+                      .replace(/\t/g, '\\t');
+        }
+
+        function copyCode() {
+            const codeElement = document.getElementById('code');
+            codeElement.select();
+            document.execCommand('copy');
+            
+            // 显示复制成功提示
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = '✅ 已复制';
+            btn.classList.remove('bg-green-500', 'hover:bg-green-600');
+            btn.classList.add('bg-green-600');
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.classList.remove('bg-green-600');
+                btn.classList.add('bg-green-500', 'hover:bg-green-600');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>

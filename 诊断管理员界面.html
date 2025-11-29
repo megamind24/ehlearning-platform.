@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诊断管理员界面 - v6.3.1</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #ef4444;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 12px;
+            border-left: 4px solid #3b82f6;
+        }
+        .section h2 {
+            color: #1f2937;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .test-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-success { background: #d1fae5; color: #065f46; }
+        .status-error { background: #fee2e2; color: #991b1b; }
+        .status-warning { background: #fef3c7; color: #92400e; }
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .output {
+            background: #1f2937;
+            color: #10b981;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.6;
+            margin-top: 15px;
+        }
+        .error { color: #ef4444; }
+        .warning { color: #f59e0b; }
+        .success { color: #10b981; }
+        .info { color: #3b82f6; }
+        code {
+            background: #374151;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            🔍 管理员界面诊断工具
+        </h1>
+        <p class="subtitle">v6.3.1 - 帮助您快速定位管理员界面问题</p>
+
+        <!-- 快速诊断 -->
+        <div class="section">
+            <h2>📊 快速诊断</h2>
+            <button onclick="runFullDiagnosis()">🚀 运行完整诊断</button>
+            <button onclick="clearOutput()">🗑️ 清除输出</button>
+            <div id="quickOutput" class="output" style="display:none;"></div>
+        </div>
+
+        <!-- 模块检查 -->
+        <div class="section">
+            <h2>📦 模块加载检查</h2>
+            <div id="moduleStatus">
+                <div class="test-item">
+                    <span>DataManager</span>
+                    <span class="status" id="status-datamanager">检查中...</span>
+                </div>
+                <div class="test-item">
+                    <span>Auth</span>
+                    <span class="status" id="status-auth">检查中...</span>
+                </div>
+                <div class="test-item">
+                    <span>Student</span>
+                    <span class="status" id="status-student">检查中...</span>
+                </div>
+                <div class="test-item">
+                    <span>Teacher</span>
+                    <span class="status" id="status-teacher">检查中...</span>
+                </div>
+                <div class="test-item">
+                    <span>Admin (管理员模块)</span>
+                    <span class="status" id="status-admin">检查中...</span>
+                </div>
+                <div class="test-item">
+                    <span>App</span>
+                    <span class="status" id="status-app">检查中...</span>
+                </div>
+            </div>
+            <button onclick="checkModules()">🔄 重新检查</button>
+        </div>
+
+        <!-- Admin 方法检查 -->
+        <div class="section">
+            <h2>🔧 Admin 方法检查</h2>
+            <button onclick="checkAdminMethods()">检查 Admin 方法</button>
+            <div id="adminMethodsOutput" class="output" style="display:none;"></div>
+        </div>
+
+        <!-- 测试 Admin.render() -->
+        <div class="section">
+            <h2>🎨 测试 Admin.render()</h2>
+            <button onclick="testAdminRender()">测试渲染</button>
+            <div id="renderOutput" class="output" style="display:none;"></div>
+        </div>
+
+        <!-- 测试权限管理 -->
+        <div class="section">
+            <h2>🔐 测试权限管理功能</h2>
+            <button onclick="testPermissionManage()">测试权限管理界面</button>
+            <div id="permissionOutput" class="output" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- 加载核心模块 -->
+    <script src="js/data.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/membership_manager.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/student.js"></script>
+    <script src="js/teacher.js"></script>
+    <script src="js/admin.js?v=6.3.1"></script>
+    <script src="js/app.js?v=6.3.1"></script>
+
+    <script>
+        function log(message, type = 'info') {
+            const output = document.getElementById('quickOutput');
+            output.style.display = 'block';
+            const className = type;
+            output.innerHTML += `<div class="${className}">${message}</div>`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearOutput() {
+            const outputs = document.querySelectorAll('.output');
+            outputs.forEach(o => {
+                o.innerHTML = '';
+                o.style.display = 'none';
+            });
+        }
+
+        function setStatus(id, status, text) {
+            const el = document.getElementById(id);
+            el.className = 'status status-' + status;
+            el.textContent = text;
+        }
+
+        function checkModules() {
+            const modules = [
+                { name: 'DataManager', id: 'status-datamanager' },
+                { name: 'Auth', id: 'status-auth' },
+                { name: 'Student', id: 'status-student' },
+                { name: 'Teacher', id: 'status-teacher' },
+                { name: 'Admin', id: 'status-admin' },
+                { name: 'App', id: 'status-app' }
+            ];
+
+            modules.forEach(mod => {
+                if (typeof window[mod.name] !== 'undefined') {
+                    setStatus(mod.id, 'success', '✅ 已加载');
+                } else {
+                    setStatus(mod.id, 'error', '❌ 未加载');
+                }
+            });
+        }
+
+        function checkAdminMethods() {
+            const output = document.getElementById('adminMethodsOutput');
+            output.style.display = 'block';
+            output.innerHTML = '';
+
+            if (typeof Admin === 'undefined') {
+                output.innerHTML = '<div class="error">❌ Admin 模块未定义！</div>';
+                return;
+            }
+
+            const methods = [
+                'render',
+                'renderSidebar',
+                'renderNavbar',
+                'renderContent',
+                'renderDashboard',
+                'renderUserManage',
+                'renderPermissionManage',
+                'renderDataStorage',
+                'navigateTo',
+                'upgradeToPremium',
+                'downgradeToTrial',
+                'toggleMembership',
+                'filterPermissionList',
+                'upgradeAllToPremium',
+                'upgradeAllToTrial',
+                'resetAllPermissions'
+            ];
+
+            output.innerHTML += '<div class="success">✅ Admin 模块已定义</div>';
+            output.innerHTML += '<div class="info">📋 检查方法：</div>';
+
+            methods.forEach(method => {
+                if (typeof Admin[method] === 'function') {
+                    output.innerHTML += `<div class="success">  ✅ Admin.${method}()</div>`;
+                } else {
+                    output.innerHTML += `<div class="error">  ❌ Admin.${method}() - 未定义</div>`;
+                }
+            });
+        }
+
+        function testAdminRender() {
+            const output = document.getElementById('renderOutput');
+            output.style.display = 'block';
+            output.innerHTML = '';
+
+            if (typeof Admin === 'undefined') {
+                output.innerHTML = '<div class="error">❌ Admin 模块未定义！</div>';
+                return;
+            }
+
+            try {
+                output.innerHTML += '<div class="info">📝 调用 Admin.render()...</div>';
+                const html = Admin.render();
+                
+                if (html && html.length > 0) {
+                    output.innerHTML += `<div class="success">✅ 渲染成功！HTML 长度: ${html.length} 字符</div>`;
+                    
+                    // 检查关键元素
+                    if (html.includes('系统管理')) {
+                        output.innerHTML += '<div class="success">  ✅ 包含 "系统管理"</div>';
+                    }
+                    if (html.includes('sidebar')) {
+                        output.innerHTML += '<div class="success">  ✅ 包含侧边栏</div>';
+                    }
+                    if (html.includes('dashboard')) {
+                        output.innerHTML += '<div class="success">  ✅ 包含仪表盘</div>';
+                    }
+                    
+                    output.innerHTML += '<div class="info">📄 HTML 预览（前500字符）：</div>';
+                    output.innerHTML += `<div style="color: #9ca3af; font-size: 11px; max-height: 200px; overflow-y: auto;">${html.substring(0, 500).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`;
+                } else {
+                    output.innerHTML += '<div class="error">❌ 渲染返回空内容</div>';
+                }
+            } catch (error) {
+                output.innerHTML += `<div class="error">❌ 渲染失败: ${error.message}</div>`;
+                output.innerHTML += `<div class="error">堆栈: ${error.stack}</div>`;
+            }
+        }
+
+        function testPermissionManage() {
+            const output = document.getElementById('permissionOutput');
+            output.style.display = 'block';
+            output.innerHTML = '';
+
+            if (typeof Admin === 'undefined') {
+                output.innerHTML = '<div class="error">❌ Admin 模块未定义！</div>';
+                return;
+            }
+
+            try {
+                output.innerHTML += '<div class="info">📝 调用 Admin.renderPermissionManage()...</div>';
+                const html = Admin.renderPermissionManage();
+                
+                if (html && html.length > 0) {
+                    output.innerHTML += `<div class="success">✅ 权限管理界面渲染成功！HTML 长度: ${html.length} 字符</div>`;
+                    
+                    // 检查关键元素
+                    const checks = [
+                        { text: '权限管理中心', desc: '标题' },
+                        { text: '学生会员管理', desc: '学生列表标题' },
+                        { text: 'permissionSearchInput', desc: '搜索框' },
+                        { text: 'permission-row', desc: '学生行' },
+                        { text: 'upgradeToPremium', desc: '升级方法' },
+                        { text: 'downgradeToTrial', desc: '降级方法' },
+                        { text: 'toggleMembership', desc: '切换方法' },
+                        { text: '批量操作', desc: '批量操作区域' }
+                    ];
+                    
+                    checks.forEach(check => {
+                        if (html.includes(check.text)) {
+                            output.innerHTML += `<div class="success">  ✅ 包含 ${check.desc}</div>`;
+                        } else {
+                            output.innerHTML += `<div class="error">  ❌ 缺少 ${check.desc}</div>`;
+                        }
+                    });
+                } else {
+                    output.innerHTML += '<div class="error">❌ 权限管理界面返回空内容</div>';
+                }
+            } catch (error) {
+                output.innerHTML += `<div class="error">❌ 渲染失败: ${error.message}</div>`;
+            }
+        }
+
+        function runFullDiagnosis() {
+            clearOutput();
+            log('🚀 开始完整诊断...', 'info');
+            log('', 'info');
+            
+            // 1. 检查模块
+            log('📦 步骤 1: 检查模块加载', 'info');
+            const modules = ['DataManager', 'Auth', 'Student', 'Teacher', 'Admin', 'App'];
+            let allLoaded = true;
+            
+            modules.forEach(name => {
+                if (typeof window[name] !== 'undefined') {
+                    log(`  ✅ ${name} 已加载`, 'success');
+                } else {
+                    log(`  ❌ ${name} 未加载`, 'error');
+                    allLoaded = false;
+                }
+            });
+            
+            if (!allLoaded) {
+                log('', 'info');
+                log('❌ 诊断失败：部分模块未加载', 'error');
+                log('💡 解决方法：', 'warning');
+                log('  1. 确认 js/admin.js 文件存在', 'warning');
+                log('  2. 清除浏览器缓存（Ctrl+Shift+Delete）', 'warning');
+                log('  3. 重新发布项目', 'warning');
+                return;
+            }
+            
+            log('', 'info');
+            log('📋 步骤 2: 检查 Admin 方法', 'info');
+            
+            const methods = ['render', 'renderPermissionManage', 'upgradeToPremium', 'downgradeToTrial'];
+            let allMethodsExist = true;
+            
+            methods.forEach(method => {
+                if (typeof Admin[method] === 'function') {
+                    log(`  ✅ Admin.${method}() 存在`, 'success');
+                } else {
+                    log(`  ❌ Admin.${method}() 不存在`, 'error');
+                    allMethodsExist = false;
+                }
+            });
+            
+            log('', 'info');
+            log('🎨 步骤 3: 测试渲染', 'info');
+            
+            try {
+                const html = Admin.render();
+                if (html && html.length > 0) {
+                    log(`  ✅ Admin.render() 成功，长度: ${html.length} 字符`, 'success');
+                } else {
+                    log('  ❌ Admin.render() 返回空内容', 'error');
+                }
+            } catch (error) {
+                log(`  ❌ Admin.render() 出错: ${error.message}`, 'error');
+            }
+            
+            log('', 'info');
+            log('🔐 步骤 4: 测试权限管理', 'info');
+            
+            try {
+                const permHtml = Admin.renderPermissionManage();
+                if (permHtml && permHtml.length > 0) {
+                    log(`  ✅ renderPermissionManage() 成功，长度: ${permHtml.length} 字符`, 'success');
+                    
+                    if (permHtml.includes('学生会员管理')) {
+                        log('  ✅ 包含学生会员管理列表', 'success');
+                    } else {
+                        log('  ⚠️ 缺少学生会员管理列表', 'warning');
+                    }
+                } else {
+                    log('  ❌ renderPermissionManage() 返回空内容', 'error');
+                }
+            } catch (error) {
+                log(`  ❌ renderPermissionManage() 出错: ${error.message}`, 'error');
+            }
+            
+            log('', 'info');
+            log('=' .repeat(50), 'info');
+            
+            if (allLoaded && allMethodsExist) {
+                log('✅ 诊断完成：所有功能正常！', 'success');
+                log('', 'info');
+                log('💡 下一步操作：', 'info');
+                log('  1. 点击 Publish 发布项目', 'info');
+                log('  2. 清除浏览器缓存（Ctrl+Shift+R）', 'info');
+                log('  3. 登录 admin 账号测试', 'info');
+            } else {
+                log('❌ 诊断发现问题！', 'error');
+                log('', 'info');
+                log('💡 请按照上面的错误提示解决问题', 'warning');
+            }
+        }
+
+        // 页面加载时自动检查
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                checkModules();
+            }, 500);
+        });
+    </script>
+</body>
+</html>
